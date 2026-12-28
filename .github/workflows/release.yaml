@@ -1,18 +1,35 @@
 name: Release
 
+# Publikuje release, gdy wersja w manifest.json nie ma jeszcze swojego wydania.
 on:
   push:
-    tags:
-      - "*.*.*"
+    branches:
+      - main
+    paths:
+      - custom_components/pstryk_aio/manifest.json
+      - .github/workflows/release.yaml
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency: release
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(jq -r .version custom_components/pstryk_aio/manifest.json)
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version already exists"
+            exit 0
+          fi
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" --generate-notes
