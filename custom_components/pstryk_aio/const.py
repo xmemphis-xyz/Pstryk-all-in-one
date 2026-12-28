@@ -1,8 +1,9 @@
 """Stałe dla integracji Pstryk AIO."""
 
 DOMAIN = "pstryk_aio"
-PLATFORMS = ["sensor"] 
+PLATFORMS = ["sensor", "number"]
 # --- Konfiguracja ---
+CONF_LIVE_ENERGY = "live_energy_entities" # Lokalny licznik (np. BleBox), kWh pobrane z sieci
 CONF_API_KEY = "api_key" # Dla Klucza API
 CONF_CHEAP_PURCHASE_PRICE_THRESHOLD = "cheap_purchase_price_threshold"
 CONF_EXPENSIVE_PURCHASE_PRICE_THRESHOLD = "expensive_purchase_price_threshold"

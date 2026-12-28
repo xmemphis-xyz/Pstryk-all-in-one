@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import PstrykApiClientApiKey, PstrykApiError, PstrykAuthError 
+from .bill_engine import BillEngine
 from .pricing_cache import select_today_pricing_response, has_complete_price_data, has_frames_for_date, has_meaningful_price_data
 from .const import (
     DOMAIN,
@@ -28,6 +29,11 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Budżet: najwyżej 2 zapytania/h o koszty i 1/h o ceny (limit API to 3/h).
+METER_DATA_MIN_INTERVAL = timedelta(minutes=39)
+TOMORROW_PRICES_MIN_INTERVAL = timedelta(minutes=59)
+TOMORROW_PRICES_FIRST_HOUR = 10
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -72,19 +78,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 else None
             )
 
-            # Pobierz dane historyczne (usage+cost+pricing) jednym requestem
-            history_bundle = await api_client.get_unified_metrics_bundle(
-                resolution="hour",
-                window_start=meter_data_history_start_utc,
-                window_end=meter_data_history_end_utc
-            )
-            meter_data_usage_response = history_bundle.get("usage") if history_bundle else None
-            if meter_data_usage_response is None:
-                _LOGGER.warning("Nie udało się pobrać danych zużycia z unified-metrics bundle.")
-
-            meter_data_cost_response = history_bundle.get("cost") if history_bundle else None
-            if meter_data_cost_response is None:
-                _LOGGER.warning("Nie udało się pobrać danych kosztowych z unified-metrics bundle.")
+            # Dane historyczne (usage+cost+pricing) jednym requestem, najwyżej raz na ~40 min:
+            # koszt w API zmienia się co godzinę, a limit to 3 zapytania/h.
+            # Gdy zapytanie się nie uda, zostają ostatnie dane.
+            last_fetch = coordinator._meter_data_fetched_at
+            if last_fetch is None or now_utc - last_fetch >= METER_DATA_MIN_INTERVAL:
+                history_bundle = await api_client.get_unified_metrics_bundle(
+                    resolution="hour",
+                    window_start=meter_data_history_start_utc,
+                    window_end=meter_data_history_end_utc
+                )
+                if history_bundle and history_bundle.get("usage") and history_bundle.get("cost"):
+                    coordinator._cached_meter_usage = history_bundle["usage"]
+                    coordinator._cached_meter_cost = history_bundle["cost"]
+                    coordinator._meter_data_fetched_at = now_utc
+                else:
+                    _LOGGER.warning("Nie udało się pobrać zużycia i kosztów z unified-metrics bundle. Zostają poprzednie dane.")
+            meter_data_usage_response = coordinator._cached_meter_usage
+            meter_data_cost_response = coordinator._cached_meter_cost
 
             refresh_today_purchase_prices = (
                 coordinator._date_prices_today_fetched != current_local_date or
@@ -96,7 +107,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
             successfully_updated_any_today_prices = False
             today_bundle = None
-            if refresh_today_purchase_prices or refresh_today_prosumer_prices:
+            # Po północy wystarczą kompletne ceny pobrane wczoraj jako „jutro”.
+            can_promote_today = has_complete_price_data(promotable_purchase_today) and has_complete_price_data(
+                promotable_prosumer_today
+            )
+            if (refresh_today_purchase_prices or refresh_today_prosumer_prices) and not can_promote_today:
                 today_bundle = await api_client.get_unified_metrics_bundle(
                     resolution="hour",
                     window_start=today_start_utc,
@@ -151,12 +166,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 coordinator._cached_prosumer_prices_tomorrow.get("frames") and
                 has_complete_price_data(coordinator._cached_prosumer_prices_tomorrow)
             )
-            if needs_purchase_tomorrow_fetch or needs_prosumer_tomorrow_fetch:
+            tried_at = coordinator._tomorrow_prices_tried_at
+            may_try_tomorrow = now_in_ha_tz.hour >= TOMORROW_PRICES_FIRST_HOUR and (
+                tried_at is None or now_utc - tried_at >= TOMORROW_PRICES_MIN_INTERVAL
+            )
+            if coordinator._last_tomorrow_bundle_date == tomorrow_local_date:
+                tomorrow_bundle = coordinator._last_tomorrow_bundle
+            if (needs_purchase_tomorrow_fetch or needs_prosumer_tomorrow_fetch) and may_try_tomorrow:
+                coordinator._tomorrow_prices_tried_at = now_utc
                 tomorrow_bundle = await api_client.get_unified_metrics_bundle(
                     resolution="hour",
                     window_start=tomorrow_start_utc,
                     window_end=tomorrow_end_utc,
                 )
+                coordinator._last_tomorrow_bundle = tomorrow_bundle
+                coordinator._last_tomorrow_bundle_date = tomorrow_local_date
 
             # Po potencjalnym resecie powyżej, _date_prices_tomorrow_valid_for jest już ustawione na tomorrow_local_date
             if (coordinator._cached_purchase_prices_tomorrow and
@@ -297,6 +321,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_method=async_update_data,
         update_interval=timedelta(minutes=update_interval_minutes),
     )
+    coordinator._cached_meter_usage = None
+    coordinator._cached_meter_cost = None
+    coordinator._meter_data_fetched_at = None
+    coordinator._tomorrow_prices_tried_at = None
+    coordinator._last_tomorrow_bundle = None
+    coordinator._last_tomorrow_bundle_date = None
     coordinator._cached_purchase_prices_today = None
     coordinator._cached_prosumer_prices_today = None
     coordinator._date_prices_today_fetched = None
@@ -312,7 +342,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = {
         "api_client": api_client, 
         COORDINATOR_KEY_MAIN: coordinator, 
+        "bill_engine": BillEngine(hass, coordinator, entry),
     }
+    hass.data[DOMAIN][entry.entry_id]["bill_engine"].async_start()
 
     entry.async_on_unload(entry.add_update_listener(async_update_options_listener))
 

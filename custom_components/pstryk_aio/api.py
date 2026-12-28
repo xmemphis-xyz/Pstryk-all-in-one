@@ -25,6 +25,9 @@ UNIFIED_METRIC_BUNDLE = ",".join(
     (UNIFIED_METRIC_METER_VALUES, UNIFIED_METRIC_COST, UNIFIED_METRIC_PRICING)
 )
 
+# Składniki kosztu godziny - potrzebne do policzenia Tarczy Pstryk.
+COST_COMPONENT_KEYS = ("energy_cost_net", "service_cost_net", "excise")
+
 UNIFIED_METER_VALUES_RESPONSE_KEYS = ("meterValues", "meter_values")
 UNIFIED_COST_RESPONSE_KEYS = ("cost",)
 UNIFIED_PRICING_RESPONSE_KEYS = ("pricing",)
@@ -289,6 +292,8 @@ class PstrykApiClientApiKey:
                     "net_cost",
                 ),
             }
+            for component in COST_COMPONENT_KEYS:
+                normalized_frame[component] = _pick_value(cost_values, component)
             if frame.get("is_live") is not None:
                 normalized_frame["is_live"] = frame.get("is_live")
 
@@ -361,6 +366,7 @@ class PstrykApiClientApiKey:
                 "end": frame.get("end"),
                 "price_net": price_net,
                 "price_gross": price_gross,
+                "service_price": _pick_value(pricing_values, "service_price"),
                 "is_cheap": _pick_value(pricing_values, "is_cheap"),
                 "is_expensive": _pick_value(pricing_values, "is_expensive"),
             }

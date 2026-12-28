@@ -8,6 +8,7 @@ from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant, callback 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util 
 from datetime import timedelta 
 
@@ -16,6 +17,7 @@ from .api import PstrykApiClientApiKey, PstrykAuthError, PstrykApiError
 from .const import (
     DOMAIN,
     DEFAULT_NAME,
+    CONF_LIVE_ENERGY,
     CONF_CHEAP_PURCHASE_PRICE_THRESHOLD,
     CONF_EXPENSIVE_PURCHASE_PRICE_THRESHOLD,
     CONF_CHEAP_SALE_PRICE_THRESHOLD,
@@ -237,7 +239,13 @@ class PstrykOptionsFlowHandler(config_entries.OptionsFlow):
             vol.Optional(
                 "update_interval", 
                 default=current_options.get("update_interval", DEFAULT_UPDATE_INTERVAL_MINUTES)
-            ): vol.Coerce(int)
+            ): vol.Coerce(int),
+            vol.Optional(
+                CONF_LIVE_ENERGY,
+                description={"suggested_value": current_options.get(CONF_LIVE_ENERGY, [])}
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class="energy", multiple=True)
+            ),
         }
         return self.async_show_form(
             step_id="init", data_schema=vol.Schema(options_schema_dict), errors=errors

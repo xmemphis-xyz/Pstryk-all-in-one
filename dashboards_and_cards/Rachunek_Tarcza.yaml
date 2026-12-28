@@ -1,0 +1,70 @@
+type: grid
+cards:
+  - type: heading
+    heading: Rachunek za prąd
+    heading_style: title
+    icon: mdi:receipt-text-check
+  - type: tile
+    entity: sensor.pstryk_aio_rachunek_z_tarcza
+    name: Rachunek w tym miesiącu
+    color: red
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
+    entity: sensor.pstryk_aio_do_zaplaty
+    name: Do zapłaty po depozycie
+    color: green
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
+    entity: sensor.pstryk_aio_rabat_tarcza
+    name: Rabat z Tarczy
+    color: blue
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
+    entity: sensor.pstryk_aio_srednia_cena_tarczy
+    name: Średnia do Tarczy
+    color: amber
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
+    entity: sensor.pstryk_aio_prognoza_rachunku
+    name: Prognoza na koniec miesiąca
+    color: purple
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
+    entity: sensor.pstryk_aio_cena_teraz_z_tarcza
+    name: Kolejna kWh teraz
+    color: teal
+    grid_options: {columns: 6, rows: 1}
+  - type: markdown
+    content: >-
+      {% set r = 'sensor.pstryk_aio_rachunek_z_tarcza' %}
+      {% set t = 'sensor.pstryk_aio_rabat_tarcza' %}
+      {% if has_value(r) %}
+
+      | Pozycja | Kwota |
+
+      |:--|--:|
+
+      | Energia ({{ state_attr(r, 'zuzycie_kwh') | round(1) }} kWh) | {{ '%.2f' | format(state_attr(r, 'energia')) }} zł |
+
+      | Obsługa | {{ '%.2f' | format(state_attr(r, 'obsluga')) }} zł |
+
+      | Dystrybucja | {{ '%.2f' | format(state_attr(r, 'dystrybucja')) }} zł |
+
+      | Akcyza | {{ '%.2f' | format(state_attr(r, 'akcyza')) }} zł |
+
+      | Rabat Tarcza | −{{ '%.2f' | format(state_attr(r, 'rabat_tarcza')) }} zł |
+
+      | **Razem** | **{{ '%.2f' | format(states(r) | float) }} zł** |
+
+
+      Limit: {{ state_attr(t, 'limit') }} zł/kWh, {{ state_attr(t, 'podstawa') }}.
+
+      {% else %}Czekam na dane z Pstryk.{% endif %}
+  - type: tile
+    entity: sensor.pstryk_aio_rachunek_poprzedni_miesiac
+    name: Poprzedni miesiąc
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
+    entity: number.pstryk_aio_saldo_depozytu
+    name: Saldo depozytu
+    grid_options: {columns: 6, rows: 1}

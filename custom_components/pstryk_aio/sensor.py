@@ -103,6 +103,7 @@ from .const import (
     FRIENDLY_NAME_CONSUMPTION_MONTHLY_COST_PLN,
     FRIENDLY_NAME_PRODUCTION_MONTHLY_YIELD_PLN,
 )
+from .bill_sensor import create_bill_sensors
 from .const import ATTR_LAST_MONTH_VALUE # Dodano import dla nowego atrybutu
 from homeassistant.helpers.event import async_track_time_change
 _LOGGER = logging.getLogger(__name__)
@@ -152,6 +153,8 @@ async def async_setup_entry(
             )
         )
     
+    entities.extend(create_bill_sensors(hass, entry))
+
     if entities:
         async_add_entities(entities)
         _LOGGER.info(f"Utworzono {len(entities)} encji sensorów Pstryk AIO dla '{config_entry_title}'.")

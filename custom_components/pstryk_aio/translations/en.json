@@ -28,12 +28,16 @@
           "expensive_purchase_price_threshold": "Expensive Purchase Price Threshold",
           "cheap_sale_price_threshold": "Cheap Sale Price Threshold",
           "expensive_sale_price_threshold": "Expensive Sale Price Threshold",
-          "update_interval": "Data Update Interval (minutes)"
+          "update_interval": "Data Update Interval (minutes)",
+          "live_energy_entities": "Live meter: energy imported from grid (kWh)"
+        },
+        "data_description": {
+          "live_energy_entities": "Optional. BleBox: the “Forward active energy” sensor. Pick the total or all three phases, not both."
         }
       }
     },
     "error": {
-        "invalid_thresholds": "Expensive price threshold must be greater than cheap price threshold."
+      "invalid_thresholds": "Expensive price threshold must be greater than cheap price threshold."
     }
   },
   "entity": {

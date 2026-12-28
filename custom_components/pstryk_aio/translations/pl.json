@@ -28,12 +28,16 @@
           "expensive_purchase_price_threshold": "Próg drogiej ceny zakupu",
           "cheap_sale_price_threshold": "Próg taniej ceny sprzedaży",
           "expensive_sale_price_threshold": "Próg drogiej ceny sprzedaży",
-          "update_interval": "Interwał aktualizacji danych (w minutach)"
+          "update_interval": "Interwał aktualizacji danych (w minutach)",
+          "live_energy_entities": "Licznik na żywo: energia pobrana z sieci (kWh)"
+        },
+        "data_description": {
+          "live_energy_entities": "Opcjonalnie. BleBox: czujnik „Forward active energy”. Wybierz sumę albo wszystkie trzy fazy, nie jedno i drugie."
         }
       }
     },
     "error": {
-        "invalid_thresholds": "Próg drogiej energii musi być wyższy niż próg taniej energii."
+      "invalid_thresholds": "Próg drogiej energii musi być wyższy niż próg taniej energii."
     }
   },
   "entity": {

@@ -3,15 +3,16 @@
   "name": "Pstryk AiO",
   "after_dependencies": [],
   "codeowners": [
-    "@twiktorowicz"
+    "@twiktorowicz",
+    "@xmemphis-xyz"
   ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/twiktorowicz/Pstryk-all-in-one",
+  "documentation": "https://github.com/xmemphis-xyz/Pstryk-all-in-one",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/twiktorowicz/Pstryk-all-in-one/issues",
+  "issue_tracker": "https://github.com/xmemphis-xyz/Pstryk-all-in-one/issues",
   "requirements": [
     "aiohttp>=3.9.0"
   ],
-  "version": "0.2.2"
+  "version": "0.3.0"
 }

@@ -1,3 +1,26 @@
+# Pstryk All in One z rachunkiem i Tarczą
+
+Fork [twiktorowicz/Pstryk-all-in-one](https://github.com/twiktorowicz/Pstryk-all-in-one) (oryginał: [szkocot](https://github.com/szkocot/Pstryk-all-in-one)). Dodaje w wersji 0.3.0:
+
+- rachunek od początku miesiąca z rabatem **Tarczy Pstryk**, prognozę i kwotę po depozycie,
+- zużycie na żywo z lokalnego licznika (np. BleBox): **Configure → Licznik na żywo**, czujnik „Forward active energy”,
+- mniej zapytań do API: zużycie i koszty co ok. 40 min, ceny na jutro raz na godzinę od 10:00 (limit to 3 zapytania/h).
+
+| Encja | Co pokazuje |
+|---|---|
+| `sensor.pstryk_aio_rachunek_z_tarcza` | rachunek od 1. dnia miesiąca z rozbiciem na pozycje |
+| `sensor.pstryk_aio_rabat_tarcza` | rabat z Tarczy |
+| `sensor.pstryk_aio_srednia_cena_tarczy` | średnia cena porównywana z limitem |
+| `sensor.pstryk_aio_do_zaplaty` | kwota po odjęciu depozytu |
+| `sensor.pstryk_aio_prognoza_rachunku` | prognoza na koniec miesiąca |
+| `sensor.pstryk_aio_cena_teraz_z_tarcza` | koszt kolejnej kWh w tej godzinie |
+| `sensor.pstryk_aio_rachunek_poprzedni_miesiac` | rachunek za poprzedni miesiąc |
+| `number.pstryk_aio_saldo_depozytu` | saldo depozytu na początku miesiąca |
+
+Zasady Tarczy są w `SHIELD_RULES` w `bill.py`: 2026 to 0,61 zł/kWh brutto (energia z obsługą), 2027 to 0,50 zł/kWh netto (sama energia). Sekcja dashboardu: `dashboards_and_cards/Rachunek_Tarcza.yaml`.
+
+---
+
 # Pstryk All in One - Home Assistant (fork z poprawkami API)
 
 > **Ten fork rozwiązuje problem z cenami sprzedaży (prosument) po zmianach API Pstryk z kwietnia 2026.**
