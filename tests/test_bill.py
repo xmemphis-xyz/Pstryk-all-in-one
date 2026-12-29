@@ -56,7 +56,7 @@ def hour(start, kwh=1.0, tge=0.7, sold=0.5, billed=True):
     return {"start": f(start), "end": f(start + timedelta(hours=1)), "metrics": {
         "meter_values": {"energy_active_import_register": kwh, "energy_active_export_register": 1, "energy_balance": 0},
         "cost": {"energy_import_cost": total, "energy_cost_net": tge * kwh, "service_cost_net": .08 * kwh,
-                 "excise": .005 * kwh, "energy_sold_value": sold, "energy_balance_value": total - sold}
+                 "excise": .005 * kwh, "fix_dist_cost_net": .05 / 1.23, "power_fee_cost_net": 0, "energy_sold_value": sold, "energy_balance_value": total - sold}
                 if billed else {"energy_import_cost": 0, "energy_cost_net": 0, "energy_sold_value": 0},
         "pricing": {"tge_price": tge, "price_prosumer_net": tge, "price_prosumer_gross": tge * 1.23, "price_net": tge, "price_gross": (tge + .28) * 1.23 + .005, "service_price": .08}}}
 
@@ -119,6 +119,9 @@ async def test_flow_december_to_january(hass, freezer, aioclient_mock):
     assert val(hass, "sensor.pstryk_aio_do_zaplaty") == pytest.approx(float(s.state) - 360, abs=.01)
     assert val(hass, "sensor.pstryk_aio_prognoza_rachunku") == pytest.approx((before - disc) * 744 / h, abs=.01)
     assert val(hass, "sensor.pstryk_aio_cena_teraz_z_tarcza") == pytest.approx(.61 + .2 * 1.23 + .005 - .00115, abs=1e-4)
+    avg = hass.states.get("sensor.pstryk_aio_srednia_cena_kwh")
+    assert float(avg.state) == pytest.approx((before - disc) / h, abs=1e-4)
+    assert avg.attributes["bez_oplat_stalych"] == pytest.approx((before - disc) / h - .05, abs=1e-4)
     # stare encje nadal działają
     assert val(hass, "sensor.pstryk_aio_miesieczne_zuzycie_energii_kwh") > 0
     # ręczna korekta salda

@@ -56,6 +56,19 @@ def _shield_attrs(bill: Bill) -> dict[str, Any]:
     }
 
 
+def _round4(value: Optional[float]) -> Optional[float]:
+    return None if value is None else round(value, 4)
+
+
+def _average_attrs(bill: Bill) -> dict[str, Any]:
+    return {
+        "bez_oplat_stalych": _round4(bill.average_variable),
+        "oplaty_stale": round(bill.fixed_net * 1.23, 2),
+        "zuzycie_kwh": round(bill.kwh, 3),
+        "tarcza_aktywna": bill.shield.active,
+    }
+
+
 @dataclass(frozen=True)
 class BillSensorSpec:
     key: str
@@ -82,6 +95,10 @@ SPECS = (
         lambda b, d: b.shield.average, lambda b, d: _shield_attrs(b), money=False,
     ),
     BillSensorSpec(
+        "srednia_cena_kwh", "Średnia cena 1 kWh ze wszystkim", "mdi:cash-multiple",
+        lambda b, d: b.average_all_in, lambda b, d: _average_attrs(b), money=False,
+    ),
+    BillSensorSpec(
         "do_zaplaty", "Do zapłaty po depozycie", "mdi:cash-check",
         lambda b, d: b.total - deposit_used(b.total, d),
         lambda b, d: {
@@ -104,7 +121,8 @@ SPECS = (
         "rachunek_poprzedni_miesiac", "Rachunek poprzedni miesiąc", "mdi:receipt-text-clock",
         lambda b, d: b.total,
         lambda b, d: _breakdown(b) | _shield_attrs(b) | {
-            "srednia_cena": None if b.shield.average is None else round(b.shield.average, 4)
+            "srednia_cena_kwh": _round4(b.average_all_in),
+            "srednia_cena": _round4(b.shield.average),
         },
         previous=True,
     ),

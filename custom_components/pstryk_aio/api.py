@@ -26,7 +26,9 @@ UNIFIED_METRIC_BUNDLE = ",".join(
 )
 
 # Składniki kosztu godziny - potrzebne do policzenia Tarczy Pstryk.
-COST_COMPONENT_KEYS = ("energy_cost_net", "service_cost_net", "excise")
+COST_COMPONENT_KEYS = (
+    "energy_cost_net", "service_cost_net", "excise", "fix_dist_cost_net", "power_fee_cost_net",
+)
 
 UNIFIED_METER_VALUES_RESPONSE_KEYS = ("meterValues", "meter_values")
 UNIFIED_COST_RESPONSE_KEYS = ("cost",)

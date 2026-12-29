@@ -25,6 +25,11 @@ cards:
     color: amber
     grid_options: {columns: 6, rows: 1}
   - type: tile
+    entity: sensor.pstryk_aio_srednia_cena_kwh
+    name: Średnio za 1 kWh
+    color: orange
+    grid_options: {columns: 6, rows: 1}
+  - type: tile
     entity: sensor.pstryk_aio_prognoza_rachunku
     name: Prognoza na koniec miesiąca
     color: purple

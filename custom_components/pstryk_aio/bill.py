@@ -55,10 +55,23 @@ class Bill:
     shield: Shield
     data_until: datetime
     live_hours: int = 0
+    fixed_net: float = 0.0  # dystrybucja stała i opłata mocowa
 
     @property
     def total(self) -> float:
         return self.total_before - self.shield.discount
+
+    @property
+    def average_all_in(self) -> Optional[float]:
+        """Średni koszt 1 kWh ze wszystkimi opłatami, po rabacie Tarczy."""
+        return self.total / self.kwh if self.kwh > 0 else None
+
+    @property
+    def average_variable(self) -> Optional[float]:
+        """Jak wyżej, ale bez opłat stałych, które płaci się niezależnie od zużycia."""
+        if self.kwh <= 0:
+            return None
+        return (self.total - self.fixed_net * (1 + VAT)) / self.kwh
 
     @property
     def energy_gross(self) -> float:
@@ -145,6 +158,7 @@ class Hour:
     service: float = 0.0
     excise: float = 0.0
     total: float = 0.0
+    fixed: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -179,6 +193,7 @@ def parse_api(
         billed[start] = Hour(
             used, energy, _num(frame.get("service_cost_net")) or 0.0,
             _num(frame.get("excise")) or 0.0, cost,
+            (_num(frame.get("fix_dist_cost_net")) or 0.0) + (_num(frame.get("power_fee_cost_net")) or 0.0),
         )
     return ApiData(billed, sold, fetched_at)
 
@@ -209,16 +224,16 @@ def month_bill(
     if not chosen:
         return None
 
-    kwh, energy, service, excise, total = (
+    kwh, energy, service, excise, total, fixed = (
         sum(getattr(h, name) for h in chosen.values())
-        for name in ("kwh", "energy", "service", "excise", "total")
+        for name in ("kwh", "energy", "service", "excise", "total", "fixed")
     )
     last = max(chosen)
     until = min(last + one_hour, now if last in live else max(api.fetched_at, last))
     return Bill(
         year, month, kwh, energy, service, excise, total,
         sum(value for start, value in api.sold.items() if in_month(start)),
-        shield_discount(year, kwh, energy, service), until.astimezone(tz), live_hours,
+        shield_discount(year, kwh, energy, service), until.astimezone(tz), live_hours, fixed,
     )
 
 

@@ -11,6 +11,7 @@ Fork [twiktorowicz/Pstryk-all-in-one](https://github.com/twiktorowicz/Pstryk-all
 | `sensor.pstryk_aio_rachunek_z_tarcza` | rachunek od 1. dnia miesiąca z rozbiciem na pozycje |
 | `sensor.pstryk_aio_rabat_tarcza` | rabat z Tarczy |
 | `sensor.pstryk_aio_srednia_cena_tarczy` | średnia cena porównywana z limitem |
+| `sensor.pstryk_aio_srednia_cena_kwh` | średni koszt 1 kWh ze wszystkimi opłatami, po Tarczy; atrybut `bez_oplat_stalych` |
 | `sensor.pstryk_aio_do_zaplaty` | kwota po odjęciu depozytu |
 | `sensor.pstryk_aio_prognoza_rachunku` | prognoza na koniec miesiąca |
 | `sensor.pstryk_aio_cena_teraz_z_tarcza` | koszt kolejnej kWh w tej godzinie |
